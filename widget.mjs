@@ -17,7 +17,9 @@ const answered = (p, what) => Promise.race([p, new Promise((_, no) => setTimeout
 async function load() {
   const all = (await answered(grist.docApi.listTables(), "the list of tables")).filter(t => !t.startsWith("_grist"));
   if (!all.includes(TABLE)) { say("This document is not linked to FigDot yet. In FigDot, open the collection's settings, then « Grist »: FigDot adds the table « FigDot » here.", "bad"); }
-  S.tables = all.filter(t => t !== TABLE); S.table ??= S.tables[0] ?? null; S.data = {};
+  // first the table the widget sits on in Grist (the page's table), never a table left empty by default
+  const here = await answered(Promise.resolve(grist.getSelectedTableId?.() ?? null), "the table of this page").catch(() => null);
+  S.tables = all.filter(t => t !== TABLE); S.table ??= S.tables.includes(here) ? here : S.tables[0] ?? null; S.data = {};
   // seulement les tables utiles : la table FigDot, celle qu'on regarde, et celles que ses figures utilisent ; relues à chaque changement
   if (all.includes(TABLE)) await read(TABLE);
   // la ligne « link » que FigDot écrit en reliant le document : le nom de la collection, et l'adresse de l'aperçu (sa clé ne sert qu'à dessiner)
