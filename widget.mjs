@@ -44,7 +44,9 @@ function check() {
 }
 // l'aperçu : FigDot dessine la figure avec son moteur, dans le design system de la collection, une demi-seconde après le dernier changement
 let pending = null, asked = 0;
-const csvOf = (cols, recs) => [cols, ...recs.map(r => cols.map(c => { const v = r.fields[c]; return v == null ? "" : Array.isArray(v) ? v.slice(1).join("; ") : String(v); }))].map(r => r.map(x => (/[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(",")).join("\n") + "\n";
+// the heading of a column, as FigDot reads it: a Grist identifier made of a letter and a year (« Y2024 », « A2024 ») is that year
+const heading = c => (/^[A-Za-z]_?((19|20)\d\d)$/.exec(c)?.[1] ?? c);
+const csvOf = (cols, recs) => [cols.map(heading), ...recs.map(r => cols.map(c => { const v = r.fields[c]; return v == null ? "" : Array.isArray(v) ? v.slice(1).join("; ") : String(v); }))].map(r => r.map(x => (/[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(",")).join("\n") + "\n";
 function clean(svg) { const d = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement; if (d.nodeName !== "svg") return null; d.querySelectorAll("script,foreignObject").forEach(x => x.remove()); for (const x of [d, ...d.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) x.removeAttribute(a.name); return d; }
 function draw() {
   clearTimeout(pending); if (!S.preview || !S.table || !S.form) { $("#preview").innerHTML = `<p class="note-s">${S.preview ? "Choose a table, columns and a shape." : "Link this document in FigDot to see the figure here."}</p>`; return; }
