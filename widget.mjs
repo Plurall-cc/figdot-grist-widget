@@ -10,7 +10,7 @@ const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-
 const say = (t, kind = "") => { const p = $("#say"); p.textContent = t; p.className = `say ${kind}`; };
 const ICONS = {"slope": "<line x1=\"4\" y1=\"4\" x2=\"40\" y2=\"20\" stroke=\"#111\" stroke-width=\"2\"/><line x1=\"4\" y1=\"18\" x2=\"40\" y2=\"8\" stroke=\"#111\" stroke-width=\"2\"/><line x1=\"4\" y1=\"11\" x2=\"40\" y2=\"14\" stroke=\"#111\" stroke-width=\"2\"/>", "grouped_bars": "<rect x=\"4\" y=\"6\" width=\"5\" height=\"20\"/><rect x=\"10\" y=\"12\" width=\"5\" height=\"14\"/><rect x=\"20\" y=\"9\" width=\"5\" height=\"17\"/><rect x=\"26\" y=\"15\" width=\"5\" height=\"11\"/><rect x=\"36\" y=\"18\" width=\"5\" height=\"8\"/>", "bars": "<rect x=\"2\" y=\"2\" width=\"40\" height=\"5\"/><rect x=\"2\" y=\"10\" width=\"28\" height=\"5\"/><rect x=\"2\" y=\"18\" width=\"18\" height=\"5\"/>", "timeseries": "<polyline points=\"2,6 16,8 30,18 42,20\" fill=\"none\" stroke=\"#111\" stroke-width=\"2\"/><polyline points=\"2,10 16,9 30,8 42,7\" fill=\"none\" stroke=\"#111\" stroke-width=\"2\"/>", "scatter": "<circle cx=\"8\" cy=\"18\" r=\"2.5\"/><circle cx=\"18\" cy=\"12\" r=\"2.5\"/><circle cx=\"28\" cy=\"14\" r=\"2.5\"/><circle cx=\"36\" cy=\"6\" r=\"2.5\"/>", "table": "<rect x=\"2\" y=\"3\" width=\"40\" height=\"2\"/><rect x=\"2\" y=\"11\" width=\"40\" height=\"1\"/><rect x=\"2\" y=\"18\" width=\"40\" height=\"1\"/>"};
 const NAMES = { slope: "Slope", grouped_bars: "Grouped bars", bars: "Bars", timeseries: "Lines", scatter: "Scatter", table: "Table" };
-const S = { tables: [], data: {}, table: null, chosen: [], form: null, filter: "all", meta: {} };
+const S = { tables: [], data: {}, table: null, chosen: [], form: null, filter: "all", meta: {}, preview: null, collection: null };
 
 async function load() {
   const all = (await grist.docApi.listTables()).filter(t => !t.startsWith("_grist"));
@@ -18,6 +18,9 @@ async function load() {
   S.tables = all.filter(t => t !== TABLE); S.table ??= S.tables[0] ?? null; S.data = {};
   // seulement les tables utiles : la table FigDot, celle qu'on regarde, et celles que ses figures utilisent ; relues à chaque changement
   if (all.includes(TABLE)) await read(TABLE);
+  // la ligne « link » que FigDot écrit en reliant le document : le nom de la collection, et l'adresse de l'aperçu (sa clé ne sert qu'à dessiner)
+  const link = (S.data[TABLE] ?? []).find(r => r.fields.Status === "link"); S.preview = link?.fields.Link ?? null; S.collection = link?.fields.Note ?? null;
+  $("#coll").textContent = S.collection ?? ""; $("#coll2").textContent = S.collection ? `« ${S.collection} »: its design system and its source.` : "The collection linked to this document in FigDot: its design system and its source.";
   await Promise.all([...new Set([S.table, ...(S.data[TABLE] ?? []).map(r => r.fields.Source_table)])].filter(t => S.tables.includes(t)).map(read));
   $("#table").innerHTML = S.tables.map(t => `<option${t === S.table ? " selected" : ""}>${esc(t)}</option>`).join("");
   pick(); await figures();
@@ -31,8 +34,7 @@ function pick() {
   const kinds = S.chosen.map(c => ({ id: c, label: c, kind: kindOf(recs.map(r => r.fields[c])) })), shapes = shapesFor(kinds);
   if (!shapes.some(s => s.form === S.form)) S.form = shapes[0]?.form ?? null;
   $("#shapes").innerHTML = shapes.slice(0, 4).map(s => `<button type="button" class="${s.form === S.form ? "on" : ""}" data-form="${s.form}" title="${esc(s.why)}"><svg viewBox="0 0 44 26" aria-hidden="true">${ICONS[s.form] ?? ""}</svg>${esc(s.name)}</button>`).join("") || `<p class="note-s">Choose a column of names and a column of numbers.</p>`;
-  $("#preview").innerHTML = `<table class="tabs-used"><thead><tr>${S.chosen.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${recs.slice(0, 12).map(r => `<tr>${S.chosen.map(c => `<td>${esc(r.fields[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  $("#pn").textContent = recs.length > 12 ? `12 of ${recs.length}` : ""; check();
+  $("#pn").textContent = ""; check(); draw();
 }
 function check() {
   const c = checkSentence($("#sentence").value, S.chosen, S.data[S.table] ?? []), p = $("#check");
@@ -40,8 +42,26 @@ function check() {
   p.textContent = !c.found.length ? "" : c.missing.length ? `${c.missing.join(", ")} ${c.missing.length === 1 ? "is" : "are"} not in the table` : `✓ ${c.found.join(", ")} ${c.found.length === 1 ? "is" : "are"} in the table`;
   $("#send").disabled = !S.table || !S.form || !$("#title").value.trim() || !!c.missing.length;
 }
+// l'aperçu : FigDot dessine la figure avec son moteur, dans le design system de la collection, une demi-seconde après le dernier changement
+let pending = null, asked = 0;
+const csvOf = (cols, recs) => [cols, ...recs.map(r => cols.map(c => { const v = r.fields[c]; return v == null ? "" : Array.isArray(v) ? v.slice(1).join("; ") : String(v); }))].map(r => r.map(x => (/[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(",")).join("\n") + "\n";
+function clean(svg) { const d = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement; if (d.nodeName !== "svg") return null; d.querySelectorAll("script,foreignObject").forEach(x => x.remove()); for (const x of [d, ...d.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) x.removeAttribute(a.name); return d; }
+function draw() {
+  clearTimeout(pending); if (!S.preview || !S.table || !S.form) { $("#preview").innerHTML = `<p class="note-s">${S.preview ? "Choose a table, columns and a shape." : "Link this document in FigDot to see the figure here."}</p>`; return; }
+  pending = setTimeout(async () => {
+    const n = ++asked; $("#pn").textContent = "drawing…";
+    try {
+      const r = await fetch(S.preview, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ width: Math.round($("#preview").clientWidth || 560), table: S.table, csv: csvOf(S.chosen, S.data[S.table] ?? []), form: S.form, title: $("#title").value, sentence: $("#sentence").value }) }), j = await r.json();
+      if (n !== asked) return;
+      if (!r.ok) { $("#preview").innerHTML = `<p class="bad">${esc(j.error ?? `FigDot answers ${r.status}`)}</p>`; $("#pn").textContent = ""; return; }
+      if (j.sheet && !document.querySelector(`link[href="${CSS.escape(j.sheet)}"]`)) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: j.sheet }));
+      const svg = j.svg ? clean(j.svg) : null; $("#preview").replaceChildren(...(svg ? [svg] : [])); if (!svg) $("#preview").innerHTML = `<p class="bad">${esc(j.unknown?.length ? `${j.unknown.join(", ")} not in the table: FigDot does not draw it` : "No drawing.")}</p>`;
+      $("#pn").textContent = svg ? `${Math.max(1, Math.round(j.svg.length / 1000))} KB` : "";
+    } catch { if (n === asked) { $("#preview").innerHTML = `<p class="bad">FigDot could not be reached.</p>`; $("#pn").textContent = ""; } }
+  }, 500);
+}
 async function figures() {
-  const inv = await inventory(S.data[TABLE] ?? [], S.data, sha256);
+  const inv = await inventory((S.data[TABLE] ?? []).filter(r => r.fields.Status !== "link"), S.data, sha256);
   $("#n").textContent = inv.figures.length;
   $("#used").innerHTML = inv.tables.map(u => `<tr><td>${esc(u.table)}</td><td class="n">${u.figures}</td><td class="n">${u.changed ? '<span class="dot"></span>changed' : "unchanged"}</td></tr>`).join("");
   const n = { all: inv.figures.length, changed: inv.figures.filter(f => f.changed).length, review: inv.figures.filter(f => f.status === "in review").length };
@@ -55,7 +75,7 @@ ${f.changed ? `<div class="chg"><span><b>Data changed since the snapshot.</b> A 
 $("#table").addEventListener("change", async e => { S.table = e.target.value; S.chosen = []; if (!S.data[S.table]) await read(S.table); pick(); });
 $("#cols").addEventListener("click", e => { const b = e.target.closest("[data-col]"); if (!b) return; const c = b.dataset.col; S.chosen = S.chosen.includes(c) ? S.chosen.filter(x => x !== c) : [...S.chosen, c].slice(0, 12); if (!S.chosen.length) S.chosen = [c]; pick(); });
 $("#shapes").addEventListener("click", e => { const b = e.target.closest("[data-form]"); if (b) { S.form = b.dataset.form; pick(); } });
-$("#sentence").addEventListener("input", check); $("#title").addEventListener("input", check);
+$("#sentence").addEventListener("input", () => { check(); draw(); }); $("#title").addEventListener("input", () => { check(); draw(); });
 $("#filt").addEventListener("click", e => { const b = e.target.closest("[data-filt]"); if (b) { S.filter = b.dataset.filt; figures(); } });
 for (const [b, p] of [["#t-new", "#p-new"], ["#t-figs", "#p-figs"]]) $(b).addEventListener("click", () => { for (const x of ["#t-new", "#t-figs"]) $(x).classList.toggle("on", x === b); $("#p-new").hidden = p !== "#p-new"; $("#p-figs").hidden = p !== "#p-figs"; });
 $("#send").addEventListener("click", async () => {

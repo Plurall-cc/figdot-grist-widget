@@ -11,11 +11,12 @@ It complements the widgets where a chart is written in JSON: here the shapes are
 
 ## How it talks to FigDot
 
-The widget never calls FigDot and holds no secret.
+The widget holds no secret. Its one call to FigDot is the preview.
 
 1. In FigDot, the collection's settings link the Grist document (instance, document, API key). FigDot keeps the key on its server, sealed, adds a table `FigDot` to the document and a webhook on that table. It writes nowhere else.
 2. The widget writes a row `to send` (or `to update`) in the table `FigDot`.
-3. The webhook wakes FigDot, which reads the row and the source table with its own key, then writes the row back: version, snapshot, fingerprint, link.
+3. While you choose, the widget sends the chosen columns to the preview address FigDot wrote in the row `link` of the table `FigDot`: FigDot draws the figure in the collection's design system and keeps nothing. That address can only draw a preview.
+4. The webhook wakes FigDot, which reads the row and the source table with its own key, then writes the row back: version, snapshot, fingerprint, link.
 
 The widget asks Grist for full access to the document: it reads the tables and writes rows of the table `FigDot`.
 

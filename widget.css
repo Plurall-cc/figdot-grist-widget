@@ -72,3 +72,5 @@
 .chg button{border:1px solid #111;padding:3px 10px;background:#fff}
 select{font:inherit;border:0;background:none;flex:1}
 .shapes button svg{display:block;width:44px;height:26px;margin-bottom:4px}.shapes svg rect{fill:#111}
+.prev .ph{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#6B6B6B;font-weight:700;margin-bottom:6px}
+#preview svg{display:block;width:100%;height:auto;background:#fff}
