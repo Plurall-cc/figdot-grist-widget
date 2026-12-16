@@ -38,4 +38,4 @@ Serve the folder over HTTPS and give its address to a custom widget in Grist.
 
 ## Licence
 
-MIT. Grist is a trademark of Grist Labs, Inc. This widget is not affiliated with Grist Labs.
+MIT. The font DM Sans (`fonts/`) is under the SIL Open Font License 1.1 (`fonts/OFL.txt`). Grist is a trademark of Grist Labs, Inc. This widget is not affiliated with Grist Labs.
