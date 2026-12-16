@@ -12,8 +12,10 @@ const ICONS = {"slope": "<line x1=\"4\" y1=\"4\" x2=\"40\" y2=\"20\" stroke=\"#1
 const NAMES = { slope: "Slope", grouped_bars: "Grouped bars", bars: "Bars", timeseries: "Lines", scatter: "Scatter", table: "Table" };
 const S = { tables: [], data: {}, table: null, chosen: [], form: null, filter: "all", meta: {}, preview: null, collection: null };
 
+// Grist answers through the frame; a question left without an answer says so, instead of an empty panel
+const answered = (p, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`Grist did not answer (${what}). Reload the page; if it stays the same, give this widget « Full document access » in the panel on the right.`)), 8000))]);
 async function load() {
-  const all = (await grist.docApi.listTables()).filter(t => !t.startsWith("_grist"));
+  const all = (await answered(grist.docApi.listTables(), "the list of tables")).filter(t => !t.startsWith("_grist"));
   if (!all.includes(TABLE)) { say("This document is not linked to FigDot yet. In FigDot, open the collection's settings, then « Grist »: FigDot adds the table « FigDot » here.", "bad"); }
   S.tables = all.filter(t => t !== TABLE); S.table ??= S.tables[0] ?? null; S.data = {};
   // seulement les tables utiles : la table FigDot, celle qu'on regarde, et celles que ses figures utilisent ; relues à chaque changement
@@ -25,7 +27,7 @@ async function load() {
   $("#table").innerHTML = S.tables.map(t => `<option${t === S.table ? " selected" : ""}>${esc(t)}</option>`).join("");
   pick(); await figures();
 }
-async function read(t) { const raw = await grist.docApi.fetchTable(t); S.data[t] = recordsOf(raw); S.meta[t] = Object.keys(raw).filter(c => c !== "id" && c !== "manualSort" && !c.startsWith("gristHelper_")); }
+async function read(t) { const raw = await answered(grist.docApi.fetchTable(t), `the table « ${t} »`); S.data[t] = recordsOf(raw); S.meta[t] = Object.keys(raw).filter(c => c !== "id" && c !== "manualSort" && !c.startsWith("gristHelper_")); }
 function pick() {
   const recs = S.data[S.table] ?? [], cols = S.meta[S.table] ?? [];
   $("#rows").textContent = `${recs.length} row${recs.length === 1 ? "" : "s"}`;
