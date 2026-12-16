@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://docs.getgrist.com; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; frame-ancestors *">
+<title>FigDot</title>
+<link rel="stylesheet" href="./widget.css">
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+</head>
+<body>
+<div class="w">
+<div class="w-h"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" aria-label="FigDot" role="img"><text x="0" y="30" font-size="34" font-family="DM Sans, system-ui, sans-serif" font-weight="700" fill="currentColor">fig</text><circle cx="62" cy="24" r="6" fill="currentColor"/></svg><span class="sp"></span><a id="open" href="#" target="_blank" rel="noopener" hidden>Open FigDot ↗</a></div>
+<nav class="w-tabs" aria-label="FigDot"><button type="button" id="t-new" class="on"><i>New figure</i></button><button type="button" id="t-figs"><i>Figures · <span id="n">0</span></i></button></nav>
+<div class="w-b">
+<p id="say" role="status" class="say"></p>
+<section id="p-new">
+<div class="w2"><div>
+<div class="w-sec"><h3>1 · Data</h3><label class="w-select"><select id="table" aria-label="Table"></select><small id="rows"></small></label><div class="cols" id="cols"></div></div>
+<div class="w-sec"><h3>2 · Shape</h3><div class="shapes" id="shapes"></div></div>
+<div class="w-sec"><h3>3 · Sentence</h3><label class="sr" for="title">Title</label><input id="title" class="w-title" placeholder="A question the figure answers" maxlength="200"><label class="sr" for="sentence">Sentence</label><textarea id="sentence" rows="4" maxlength="400" placeholder="What the figure shows, with its numbers"></textarea><p class="ok" id="check"></p></div>
+<div class="w-sec"><h3>4 · Collection</h3><p class="note-s">The collection linked to this document in FigDot: its design system and its source.</p></div>
+<button type="button" id="send" class="go">Send to review</button>
+</div>
+<div class="prev"><div class="ph"><span>Preview · data</span><span id="pn"></span></div><div id="preview"></div><p class="note-s">FigDot draws the figure when it arrives in Review.</p></div>
+</div>
+</section>
+<section id="p-figs" hidden>
+<div class="w-sec"><h3>Tables used</h3><table class="tabs-used"><thead><tr><th>Table</th><th class="n">Figures</th><th class="n">Since snapshot</th></tr></thead><tbody id="used"></tbody></table></div>
+<div class="w-sec"><h3>Figures</h3><div class="filt" id="filt"></div><ul class="fl" id="figs"></ul></div>
+</section>
+</div>
+</div>
+<script type="module" src="./widget.mjs"></script>
+</body>
+</html>
