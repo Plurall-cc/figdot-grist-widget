@@ -74,3 +74,5 @@ select{font:inherit;border:0;background:none;flex:1}
 .shapes button svg{display:block;width:44px;height:26px;margin-bottom:4px}.shapes svg rect{fill:#111}
 .prev .ph{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#6B6B6B;font-weight:700;margin-bottom:6px}
 #preview svg{display:block;width:100%;height:auto;background:#fff}
+/* the widget is drawn light, whatever Grist's theme: a dark system theme otherwise writes white text in its fields */
+:root{color-scheme:light}.w input,.w textarea,.w select{color:#111;background:#fff}
