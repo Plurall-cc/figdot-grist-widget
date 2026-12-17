@@ -3,8 +3,8 @@
 // The FigDot widget in Grist: « New figure » chooses a table, columns, a shape and a sentence, and writes one row « to send » in the table
 // « FigDot »; « Figures » lists the figures made from this document, says when a column they use changed, and writes « to update ».
 // It asks for full access to the document: it reads the tables and writes rows of the table « FigDot », nothing else.
-import { TABLE, recordsOf, kindOf, shapesFor, checkSentence, sendRow, updateRow, inventory, defaultColumns } from "./core.mjs?v=67b";
-import { clean, showFigures, listenFigures } from "./figures.mjs?v=67b";
+import { TABLE, recordsOf, kindOf, shapesFor, checkSentence, sendRow, updateRow, inventory, defaultColumns } from "./core.mjs?v=67c";
+import { clean, showFigures, listenFigures } from "./figures.mjs?v=67c";
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, "0")).join("");

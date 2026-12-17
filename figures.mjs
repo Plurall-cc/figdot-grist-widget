@@ -3,7 +3,7 @@
 // The Figures page: the widget set on the table « FigDot ». It lists the figures made from this document, draws them, says when a column they
 // use changed since their snapshot, and writes « to update » in their row. It calls only the address FigDot wrote in the row « link »; a figure
 // drawn by FigDot is cleaned before it is shown; thumbnails are images, loaded as they come near.
-import { TABLE, STEPS, labelOf, progOf, cellsChanged, figuresPage, countsOf, shownOf, whenOf, numberOf, updateRow } from "./core.mjs?v=67b";
+import { TABLE, STEPS, labelOf, progOf, cellsChanged, figuresPage, countsOf, shownOf, whenOf, numberOf, updateRow } from "./core.mjs?v=67c";
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tableName = t => String(t ?? "").replace(/_/g, " ");
@@ -58,8 +58,8 @@ function listView() {
   const sel = tables.length > 1 ? `<select class="sel" aria-label="Table" data-table><option value="">All tables</option>${tables.map(t => `<option value="${esc(t)}"${P.table === t ? " selected" : ""}>${esc(tableName(t))}</option>`).join("")}</select>` : "";
   const off = P.offline ? `<div class="flash" style="margin-top:12px"><span><b>FigDot is not answering.</b> Figures are shown as last seen; Update is off.</span><button type="button" data-retry>Try again</button></div>` : "";
   const data = f => f.changed ? `<span class="cm">${f.diff ? `${f.diff.cells} cell${f.diff.cells === 1 ? "" : "s"} changed` : "Data changed"}</span>${P.offline || f.asked ? "" : ` <button type="button" class="eu-go sm" data-up="${f.row}">Update</button>`}` : `<span class="mut">–</span>`;
-  const row = f => `<tr><td class="thc"><button type="button" class="th" data-open="${esc(f.name)}" aria-label="${esc(f.title)}">${f.thumb && !P.offline ? `<img src="${esc(new URL(f.thumb, `${C.preview}/`).href)}" alt="" loading="lazy" decoding="async" width="86">` : ""}</button></td>
-<td class="t"><button type="button" data-open="${esc(f.name)}">${esc(f.title)}</button><small>Figure ${f.number ?? ""}${f.shape ? ` · ${esc(f.shape)}` : ""} · <em>${esc(tableName(f.table))}</em></small><span class="mo"><br><small><span class="prog">${prog(f.state)}</span>${STEPS[f.state]} v${f.version}</small>${f.changed ? `<br>${data(f)}` : ""}</span></td>
+  const row = f => `<tr><td class="thc"><button type="button" class="th" data-open="${esc(f.name)}" aria-label="${esc(f.title)}">${f.thumb ? `<img src="${esc(new URL(f.thumb, `${C.preview}/`).href)}" alt="" loading="lazy" decoding="async" width="86">` : ""}</button></td>
+<td class="t"><button type="button" data-open="${esc(f.name)}">${esc(f.title)}</button><small>Figure ${f.number ?? ""}${f.shape ? `<span class="hm"> · ${esc(f.shape)}</span>` : ""} · <em>${esc(tableName(f.table))}</em></small><span class="mo"><br><small><span class="prog">${prog(f.state)}</span>${STEPS[f.state]} v${f.version}</small>${f.changed ? `<br>${data(f)}` : ""}</span></td>
 <td class="hm"><span class="prog">${prog(f.state)}</span>${STEPS[f.state]}</td><td class="hm">v${f.version}</td><td class="hm">${data(f)}</td></tr>`;
   C.root.innerHTML = `<div class="w-in">${top(C.collection ?? "", line, app ? `${app}` : null)}${off}<div class="eu-filter">${chips}<span class="sp"></span>${sel}<input class="find" type="search" placeholder="Find a figure" aria-label="Find a figure" value="${esc(P.find)}" data-find></div>
 <table class="eu-figs"><thead><tr><th></th><th>Figure · shape · table</th><th>Step</th><th>Version</th><th>Data since snapshot</th></tr></thead><tbody>${shown.map(row).join("") || `<tr><td></td><td class="t"><span class="mut">No figure here.</span></td></tr>`}</tbody></table></div>`;

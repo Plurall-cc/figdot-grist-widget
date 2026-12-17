@@ -122,7 +122,7 @@ select{font:inherit;border:0;background:none;flex:1}
 .skel{background:#F2F2F2;height:12px;margin:6px 0}
 @media (max-width:600px){
 .fp .w-in{padding:4px 14px 30px}.eu-top h1{font-size:20px}.eu-top .hm{display:none}
-.eu-figs thead,.eu-figs .hm{display:none}.eu-figs .mo{display:inline}
+.eu-figs thead,.eu-figs .hm,.eu-figs td.t .hm{display:none}.eu-figs .mo{display:inline}
 .fp .th{width:64px;height:48px}.eu-figs .thc{width:72px}.eu-figs td.t b,.eu-figs td.t button{font-size:14px}
 .fv{grid-template-columns:1fr;gap:16px}.fp .find{min-width:0;flex-basis:100%}.fp .sel{display:none}
 }
