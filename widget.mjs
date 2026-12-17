@@ -3,8 +3,8 @@
 // The FigDot widget in Grist: « New figure » chooses a table, columns, a shape and a sentence, and writes one row « to send » in the table
 // « FigDot »; « Figures » lists the figures made from this document, says when a column they use changed, and writes « to update ».
 // It asks for full access to the document: it reads the tables and writes rows of the table « FigDot », nothing else.
-import { TABLE, recordsOf, kindOf, shapesFor, checkSentence, sendRow, updateRow, inventory, defaultColumns } from "./core.mjs";
-import { clean, showFigures, listenFigures } from "./figures.mjs";
+import { TABLE, recordsOf, kindOf, shapesFor, checkSentence, sendRow, updateRow, inventory, defaultColumns } from "./core.mjs?v=67";
+import { clean, showFigures, listenFigures } from "./figures.mjs?v=67";
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -19,7 +19,7 @@ async function load() {
   const all = (await answered(grist.docApi.listTables(), "the list of tables")).filter(t => !t.startsWith("_grist"));
   if (!all.includes(TABLE)) { say("This document is not linked to FigDot yet. In FigDot, open the collection's settings, then « Grist »: FigDot adds the table « FigDot » here.", "bad"); }
   // first the table the widget sits on in Grist (the page's table), never a table left empty by default
-  const here = await answered(Promise.resolve(grist.getSelectedTableId?.() ?? null), "the table of this page").catch(() => null);
+  const here = await hereOf(all);
   S.tables = all.filter(t => t !== TABLE); S.table ??= S.tables.includes(here) ? here : S.tables[0] ?? null; S.data = {};
   // seulement les tables utiles : la table FigDot, celle qu'on regarde, et celles que ses figures utilisent ; relues à chaque changement
   if (all.includes(TABLE)) await read(TABLE);
@@ -32,6 +32,15 @@ async function load() {
   if (page) return showFigures({ root: $("#fp"), grist, preview: S.preview, collection: S.collection, rows: S.data[TABLE] ?? [], tables: S.data, sha256 });
   $("#table").innerHTML = S.tables.map(t => `<option${t === S.table ? " selected" : ""}>${esc(t)}</option>`).join("");
   pick(); await figures();
+}
+// the table the widget sits on: as Grist names it, or else recognised by its columns (the table « FigDot » by the ones FigDot writes)
+async function hereOf(all) {
+  const id = await Promise.race([Promise.resolve(grist.getSelectedTableId?.() ?? null), new Promise(ok => setTimeout(() => ok(null), 3000))]).catch(() => null);
+  if (id) return id;
+  const t = await answered(grist.docApi.fetchSelectedTable(), "the table of this page").catch(() => null), cols = Object.keys(t ?? {}).filter(c => c !== "id" && c !== "manualSort");
+  if (all.includes(TABLE) && ["Source_table", "Fingerprint", "Figure"].every(c => cols.includes(c))) return TABLE;
+  for (const name of all) { if (name === TABLE) continue; const c = Object.keys(await grist.docApi.fetchTable(name).catch(() => ({}))).filter(x => x !== "id" && x !== "manualSort"); if (c.length && c.length === cols.length && c.every(x => cols.includes(x))) return name; }
+  return null;
 }
 async function read(t) { const raw = await answered(grist.docApi.fetchTable(t), `the table « ${t} »`); S.data[t] = recordsOf(raw); S.meta[t] = Object.keys(raw).filter(c => c !== "id" && c !== "manualSort" && !c.startsWith("gristHelper_")); }
 function pick() {

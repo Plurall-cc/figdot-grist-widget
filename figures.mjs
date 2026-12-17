@@ -3,7 +3,7 @@
 // The Figures page: the widget set on the table « FigDot ». It lists the figures made from this document, draws them, says when a column they
 // use changed since their snapshot, and writes « to update » in their row. It calls only the address FigDot wrote in the row « link »; a figure
 // drawn by FigDot is cleaned before it is shown; thumbnails are images, loaded as they come near.
-import { TABLE, STEPS, progOf, cellsChanged, figuresPage, countsOf, shownOf, whenOf, numberOf, updateRow } from "./core.mjs";
+import { TABLE, STEPS, progOf, cellsChanged, figuresPage, countsOf, shownOf, whenOf, numberOf, updateRow } from "./core.mjs?v=67";
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tableName = t => String(t ?? "").replace(/_/g, " ");
