@@ -75,6 +75,8 @@ export function defaultColumns(cols, records) {
 // ---------- the Figures page ----------
 // the names FigDot's editor gives the shapes New figure offers
 const SHAPE_NAMES = { slope: "Slope chart", grouped_bars: "Grouped bars", bars: "Bar chart", timeseries: "Line chart", scatter: "Scatter plot", table: "Table" };
+// a column's label, and a year where Grist made an identifier of one (« Y2010 »): never an identifier on the page
+export const labelOf = l => /^[A-Za-z]_?((19|20)\d\d)$/.exec(String(l))?.[1] ?? String(l);
 export const STEPS = { create: "Create", review: "Review", published: "Published" };
 // the bar of four of FigDot's collection screen: done (f), current (c), to come
 export const progOf = step => ({ create: "fc..", review: "ffc.", published: "ffff" }[step] ?? "fc..");
@@ -102,7 +104,7 @@ export async function figuresPage(list, rows, tables, sha256, prints = new Map()
     const r = byName.get(f.name), x = r?.fields ?? {}, columns = String(x.Columns ?? "").split(",").map(s => s.trim()).filter(Boolean), recs = tables[x.Source_table], k = `${x.Source_table}|${columns}`;
     if (recs && columns.length && !prints.has(k)) prints.set(k, await fingerprint(columns, recs, sha256));
     const now = prints.get(k) ?? null;
-    out.push({ ...f, shape: f.shape || SHAPE_NAMES[x.Form] || "", table: f.table ?? x.Source_table ?? null, row: r?.id ?? null, asked: x.Status === "to update", changed: !!(x.Fingerprint && now && now !== x.Fingerprint) });
+    out.push({ ...f, shape: f.shape || SHAPE_NAMES[x.Form] || "", table: f.table ?? x.Source_table ?? null, row: r?.id ?? null, asked: x.Status === "to update", refused: x.Status === "refused" ? String(x.Note || "") : null, changed: !!(x.Fingerprint && now && now !== x.Fingerprint) });
   }
   return out;
 }

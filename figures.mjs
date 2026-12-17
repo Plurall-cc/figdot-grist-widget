@@ -3,7 +3,7 @@
 // The Figures page: the widget set on the table « FigDot ». It lists the figures made from this document, draws them, says when a column they
 // use changed since their snapshot, and writes « to update » in their row. It calls only the address FigDot wrote in the row « link »; a figure
 // drawn by FigDot is cleaned before it is shown; thumbnails are images, loaded as they come near.
-import { TABLE, STEPS, progOf, cellsChanged, figuresPage, countsOf, shownOf, whenOf, numberOf, updateRow } from "./core.mjs?v=67";
+import { TABLE, STEPS, labelOf, progOf, cellsChanged, figuresPage, countsOf, shownOf, whenOf, numberOf, updateRow } from "./core.mjs?v=67b";
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tableName = t => String(t ?? "").replace(/_/g, " ");
@@ -44,7 +44,7 @@ export async function showFigures(ctx) {
   P.figs = await figuresPage(P.list, rows, C.tables, C.sha256, prints); const byId = new Map(rows.map(r => [r.id, r]));
   for (const f of P.figs) { const r = byId.get(f.row); f.diff = f.changed && f.data ? cellsChanged(f.data, C.tables[r?.fields.Source_table] ?? []) : null; f.review = r?.fields.Link || null; }
   // an update asked and answered: the new snapshot is there
-  for (const [name, at] of Object.entries(P.sent)) { const f = P.figs.find(x => x.name === name); if (f && f.snapshot && f.snapshot !== at.snapshot && !f.asked) at.done = true; }
+  for (const [name, at] of Object.entries(P.sent)) { const f = P.figs.find(x => x.name === name); if (f?.refused != null && !f.asked) delete P.sent[name]; else if (f && f.snapshot && f.snapshot !== at.snapshot && !f.asked) at.done = true; }
   P.open != null && P.figs.some(f => f.name === P.open) ? openView() : listView();
 }
 
@@ -70,16 +70,17 @@ function openView() {
   const shown = shownOf(P.figs, P), list = shown.some(f => f.name === P.open) ? shown : P.figs, i = list.findIndex(f => f.name === P.open), f = list[i];
   const next = f.online && f.version > f.online ? f.version : (f.online ?? 0) + 1, sent = P.sent[f.name];
   let band = "";
-  if (sent?.done) band = `<div class="flash"><span><b>v${f.version} sent to review</b> with the new data.${f.online ? ` v${f.online} stays online until you publish v${f.version}.` : ""}</span>${f.review ? `<a href="${esc(f.review)}" target="_blank" rel="noopener">Open in FigDot ↗</a>` : ""}</div>`;
+  if (f.refused != null && !f.asked) band = `<div class="flash"><span><b>Not updated.</b> FigDot says: ${esc(f.refused)}.</span>${f.review ? `<a href="${esc(f.review)}" target="_blank" rel="noopener">Open in FigDot ↗</a>` : ""}</div>`;
+  else if (sent?.done) band = `<div class="flash"><span><b>v${f.version} sent to review</b> with the new data.${f.online ? ` v${f.online} stays online until you publish v${f.version}.` : ""}</span>${f.review ? `<a href="${esc(f.review)}" target="_blank" rel="noopener">Open in FigDot ↗</a>` : ""}</div>`;
   else if (f.asked || sent) band = `<div class="flash"><span><b>Update asked.</b> FigDot takes a new snapshot.</span></div>`;
-  else if (f.changed) band = `<div class="flash"><span><span class="cm">Data changed</span> since the snapshot${f.diff ? `: ${f.diff.cells} cell${f.diff.cells === 1 ? "" : "s"} in ${esc(tableName(f.table))} › ${esc(f.diff.columns.join(", "))}` : ""}.<br><span class="m">${f.online ? `Update sends v${next} to review in FigDot. v${f.online} stays online.` : "Update sends a new snapshot to review in FigDot."}</span></span>${P.offline ? "" : `<button type="button" class="eu-go" data-up="${f.row}">Update</button>`}</div>`;
+  else if (f.changed) band = `<div class="flash"><span><span class="cm">Data changed</span> since the snapshot${f.diff ? `: ${f.diff.cells} cell${f.diff.cells === 1 ? "" : "s"} in ${esc(tableName(f.table))} › ${esc(f.diff.columns.map(labelOf).join(", "))}` : ""}.<br><span class="m">${f.online ? `Update sends v${next} to review in FigDot. v${f.online} stays online.` : "Update sends a new snapshot to review in FigDot."}</span></span>${P.offline ? "" : `<button type="button" class="eu-go" data-up="${f.row}">Update</button>`}</div>`;
   const status = sent?.done ? `<span class="ok">✓ v${f.version} uses the current data</span>` : f.changed ? `<span class="cm">${f.diff ? `${f.diff.cells} cell${f.diff.cells === 1 ? "" : "s"} changed` : "Data changed"}</span>` : `<span class="ok">✓ Unchanged since the snapshot</span>`;
   const vers = [...(f.versions ?? []).filter(h => h.version === f.online).map(h => `<tr><td>v${h.version}</td><td>Online since ${esc(whenOf(h.date).split(", ")[0])}</td></tr>`),
     ...(f.version !== f.online ? [`<tr><td>v${f.version}</td><td>${f.state === "review" ? "In review" : "In Create"}${sent?.done && f.snapshot ? ` · snapshot ${esc(whenOf(f.snapshot))}` : ""}</td></tr>`] : [])].join("");
-  const d = P.drawn[f.name]?.data, dtab = P.data && d ? `<p class="m" style="margin:14px 0 0">Data as frozen in the snapshot</p><table class="dtab"><tr>${d.labels.map((l, k) => `<th${typeof d.rows[0]?.[k + 1] === "number" ? ' class="n"' : ""}>${esc(l)}</th>`).join("")}</tr>${d.rows.slice(0, 200).map(r => `<tr>${r.slice(1).map(v => `<td${typeof v === "number" ? ' class="n"' : ""}>${esc(numberOf(v))}</td>`).join("")}</tr>`).join("")}</table>` : "";
+  const d = P.drawn[f.name]?.data, dtab = P.data && d ? `<p class="m" style="margin:14px 0 0">Data as frozen in the snapshot</p><table class="dtab"><tr>${d.labels.map(labelOf).map((l, k) => `<th${typeof d.rows[0]?.[k + 1] === "number" ? ' class="n"' : ""}>${esc(l)}</th>`).join("")}</tr>${d.rows.slice(0, 200).map(r => `<tr>${r.slice(1).map(v => `<td${typeof v === "number" ? ' class="n"' : ""}>${esc(numberOf(v))}</td>`).join("")}</tr>`).join("")}</table>` : "";
   C.root.innerHTML = `<div class="w-in"><div class="bar"><button type="button" data-all>← All figures</button><span class="nav"><span>Figure ${i + 1} of ${list.length}</span><button type="button" data-go="-1"${i ? "" : " disabled"}>‹ Previous</button><button type="button" data-go="1"${i < list.length - 1 ? "" : " disabled"}>Next ›</button></span></div>
 <div class="fv"><div>${band}<div class="fig" id="fig"></div><div class="acts">${d ? `<button type="button" data-data>${P.data ? "<b>Hide the data</b>" : "Show the data"}</button>` : ""}<button type="button" data-png>Export PNG</button><button type="button" data-svg>Export SVG</button>${f.review ? `<a href="${esc(f.review)}" target="_blank" rel="noopener">Open in FigDot ↗</a>` : ""}</div>${dtab}</div>
-<div class="side"><div><h4>Data</h4><table class="kv"><tr><td>Table</td><td>${esc(tableName(f.table))}</td></tr><tr><td>Columns</td><td>${esc((f.labels ?? []).join(", "))}</td></tr>${f.rows != null ? `<tr><td>Rows</td><td>${f.rows}</td></tr>` : ""}${f.snapshot ? `<tr><td>Snapshot</td><td>${esc(whenOf(f.snapshot))}</td></tr>` : ""}</table><p class="m" style="margin:8px 0 0">${status}</p></div>
+<div class="side"><div><h4>Data</h4><table class="kv"><tr><td>Table</td><td>${esc(tableName(f.table))}</td></tr><tr><td>Columns</td><td>${esc((f.labels ?? []).map(labelOf).join(", "))}</td></tr>${f.rows != null ? `<tr><td>Rows</td><td>${f.rows}</td></tr>` : ""}${f.snapshot ? `<tr><td>Snapshot</td><td>${esc(whenOf(f.snapshot))}</td></tr>` : ""}</table><p class="m" style="margin:8px 0 0">${status}</p></div>
 <div><h4>Versions</h4><table class="kv">${vers}</table></div><div><h4>Link</h4><div class="m" style="overflow-wrap:anywhere">${f.link ? `<a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.link.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : "Not online yet"}</div></div></div></div></div>`;
   drawFigure(f);
 }
