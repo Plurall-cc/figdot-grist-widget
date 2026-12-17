@@ -37,7 +37,7 @@ async function read(t) { const raw = await answered(grist.docApi.fetchTable(t), 
 function pick() {
   const recs = S.data[S.table] ?? [], cols = S.meta[S.table] ?? [];
   $("#rows").textContent = `${recs.length} row${recs.length === 1 ? "" : "s"}`;
-  S.chosen = S.chosen.filter(c => cols.includes(c)); if (!S.chosen.length) S.chosen = defaultColumns(cols, recs);
+  S.chosen = cols.filter(c => S.chosen.includes(c));   // in the order of the table: 2010 before 2024 if (!S.chosen.length) S.chosen = defaultColumns(cols, recs);
   $("#cols").innerHTML = cols.map(c => `<button type="button" class="${S.chosen.includes(c) ? "on" : ""}" data-col="${esc(c)}" aria-pressed="${S.chosen.includes(c)}"><span class="cb" aria-hidden="true">${S.chosen.includes(c) ? "✓" : ""}</span>${esc(c)}</button>`).join("");
   const kinds = S.chosen.map(c => ({ id: c, label: c, kind: kindOf(recs.map(r => r.fields[c])) })), shapes = shapesFor(kinds);
   if (!shapes.some(s => s.form === S.form)) S.form = shapes[0]?.form ?? null;
