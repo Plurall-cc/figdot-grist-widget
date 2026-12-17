@@ -71,3 +71,48 @@ export function defaultColumns(cols, records) {
   const k = c => kindOf(records.map(r => r.fields[c])), text = cols.find(c => k(c) === "text"), nums = cols.filter(c => k(c) === "number");
   return [...(text ? [text] : []), ...nums.slice(-2)];
 }
+
+// ---------- the Figures page ----------
+// the names FigDot's editor gives the shapes New figure offers
+const SHAPE_NAMES = { slope: "Slope chart", grouped_bars: "Grouped bars", bars: "Bar chart", timeseries: "Line chart", scatter: "Scatter plot", table: "Table" };
+export const STEPS = { create: "Create", review: "Review", published: "Published" };
+// the bar of four of FigDot's collection screen: done (f), current (c), to come
+export const progOf = step => ({ create: "fc..", review: "ffc.", published: "ffff" }[step] ?? "fc..");
+
+// the cells that differ between the values frozen in the snapshot and the table now, matched by row id; a row added or removed counts each of its
+// cells. Null when FigDot kept no copy of the snapshot (a table too large)
+const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export function cellsChanged(snap, records) {
+  if (!snap?.rows || !Array.isArray(snap.columns)) return null;
+  const now = new Map(records.map(r => [r.id, r])), seen = new Set(), where = new Set(); let cells = 0;
+  for (const [id, ...vals] of snap.rows) {
+    seen.add(id); const r = now.get(id);
+    snap.columns.forEach((c, i) => { if (!r || !sameValue(r.fields[c], vals[i])) { cells++; where.add(i); } });
+  }
+  for (const r of records) if (!seen.has(r.id)) snap.columns.forEach((c, i) => { cells++; where.add(i); });
+  return { cells, columns: [...where].sort((a, b) => a - b).map(i => snap.labels?.[i] ?? snap.columns[i]) };
+}
+
+// FigDot's list joined to the rows of the table « FigDot »: the row to write « to update » in, and whether a column used changed since the snapshot
+// one fingerprint for each table and set of columns, however many figures share them
+export async function figuresPage(list, rows, tables, sha256, prints = new Map()) {
+  const byName = new Map(rows.filter(r => r.fields.Figure).map(r => [r.fields.Figure, r]));
+  const out = [];
+  for (const f of list) {
+    const r = byName.get(f.name), x = r?.fields ?? {}, columns = String(x.Columns ?? "").split(",").map(s => s.trim()).filter(Boolean), recs = tables[x.Source_table], k = `${x.Source_table}|${columns}`;
+    if (recs && columns.length && !prints.has(k)) prints.set(k, await fingerprint(columns, recs, sha256));
+    const now = prints.get(k) ?? null;
+    out.push({ ...f, shape: f.shape || SHAPE_NAMES[x.Form] || "", table: f.table ?? x.Source_table ?? null, row: r?.id ?? null, asked: x.Status === "to update", changed: !!(x.Fingerprint && now && now !== x.Fingerprint) });
+  }
+  return out;
+}
+export const countsOf = figs => ({ all: figs.length, create: figs.filter(f => f.state === "create").length, review: figs.filter(f => f.state === "review").length,
+  published: figs.filter(f => f.state === "published").length, changed: figs.filter(f => f.changed).length });
+export function shownOf(figs, { step = "all", table = "", find = "" } = {}) {
+  const q = find.trim().toLowerCase();
+  return figs.filter(f => (step === "all" || (step === "changed" ? f.changed : f.state === step)) && (!table || f.table === table) && (!q || String(f.title).toLowerCase().includes(q)));
+}
+// « 16 Dec 2026, 21:42 », in the reader's time
+export const whenOf = iso => { const d = new Date(iso); return Number.isNaN(+d) ? "" : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`; };
+// a number as the figures write it: groups of three, a thin space
+export const numberOf = v => typeof v === "number" ? String(v).replace(/^(-?\d+)/, m => m.replace(/\B(?=(\d{3})+(?!\d))/g, " ")) : String(v ?? "");

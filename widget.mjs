@@ -4,10 +4,11 @@
 // « FigDot »; « Figures » lists the figures made from this document, says when a column they use changed, and writes « to update ».
 // It asks for full access to the document: it reads the tables and writes rows of the table « FigDot », nothing else.
 import { TABLE, recordsOf, kindOf, shapesFor, checkSentence, sendRow, updateRow, inventory, defaultColumns } from "./core.mjs";
+import { clean, showFigures, listenFigures } from "./figures.mjs";
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, "0")).join("");
-const say = (t, kind = "") => { const p = $("#say"); p.textContent = t; p.className = `say ${kind}`; };
+const say = (t, kind = "") => { const p = $("#fp").hidden ? $("#say") : $("#fp"); p.textContent = t; p.className = $("#fp").hidden ? `say ${kind}` : "fp"; };
 const ICONS = {"slope": "<line x1=\"4\" y1=\"4\" x2=\"40\" y2=\"20\" stroke=\"#111\" stroke-width=\"2\"/><line x1=\"4\" y1=\"18\" x2=\"40\" y2=\"8\" stroke=\"#111\" stroke-width=\"2\"/><line x1=\"4\" y1=\"11\" x2=\"40\" y2=\"14\" stroke=\"#111\" stroke-width=\"2\"/>", "grouped_bars": "<rect x=\"4\" y=\"6\" width=\"5\" height=\"20\"/><rect x=\"10\" y=\"12\" width=\"5\" height=\"14\"/><rect x=\"20\" y=\"9\" width=\"5\" height=\"17\"/><rect x=\"26\" y=\"15\" width=\"5\" height=\"11\"/><rect x=\"36\" y=\"18\" width=\"5\" height=\"8\"/>", "bars": "<rect x=\"2\" y=\"2\" width=\"40\" height=\"5\"/><rect x=\"2\" y=\"10\" width=\"28\" height=\"5\"/><rect x=\"2\" y=\"18\" width=\"18\" height=\"5\"/>", "timeseries": "<polyline points=\"2,6 16,8 30,18 42,20\" fill=\"none\" stroke=\"#111\" stroke-width=\"2\"/><polyline points=\"2,10 16,9 30,8 42,7\" fill=\"none\" stroke=\"#111\" stroke-width=\"2\"/>", "scatter": "<circle cx=\"8\" cy=\"18\" r=\"2.5\"/><circle cx=\"18\" cy=\"12\" r=\"2.5\"/><circle cx=\"28\" cy=\"14\" r=\"2.5\"/><circle cx=\"36\" cy=\"6\" r=\"2.5\"/>", "table": "<rect x=\"2\" y=\"3\" width=\"40\" height=\"2\"/><rect x=\"2\" y=\"11\" width=\"40\" height=\"1\"/><rect x=\"2\" y=\"18\" width=\"40\" height=\"1\"/>"};
 const NAMES = { slope: "Slope", grouped_bars: "Grouped bars", bars: "Bars", timeseries: "Lines", scatter: "Scatter", table: "Table" };
 const S = { tables: [], data: {}, table: null, chosen: [], form: null, filter: "all", meta: {}, preview: null, collection: null };
@@ -25,7 +26,10 @@ async function load() {
   // la ligne « link » que FigDot écrit en reliant le document : le nom de la collection, et l'adresse de l'aperçu (sa clé ne sert qu'à dessiner)
   const link = (S.data[TABLE] ?? []).find(r => r.fields.Status === "link"); S.preview = link?.fields.Link ?? null; S.collection = link?.fields.Note ?? null;
   $("#coll").textContent = S.collection ?? ""; $("#coll2").textContent = S.collection ? `« ${S.collection} »: its design system and its source.` : "The collection linked to this document in FigDot: its design system and its source.";
-  await Promise.all([...new Set([S.table, ...(S.data[TABLE] ?? []).map(r => r.fields.Source_table)])].filter(t => S.tables.includes(t)).map(read));
+  // set on the table « FigDot », the widget is the Figures page; on a table of data, New figure from that table
+  const page = here === TABLE; for (const x of [".w-h", ".w-tabs", ".w-b"]) $(x).hidden = page; $("#fp").hidden = !page;
+  await Promise.all([...new Set([...(page ? [] : [S.table]), ...(S.data[TABLE] ?? []).map(r => r.fields.Source_table)])].filter(t => S.tables.includes(t)).map(read));
+  if (page) return showFigures({ root: $("#fp"), grist, preview: S.preview, collection: S.collection, rows: S.data[TABLE] ?? [], tables: S.data, sha256 });
   $("#table").innerHTML = S.tables.map(t => `<option${t === S.table ? " selected" : ""}>${esc(t)}</option>`).join("");
   pick(); await figures();
 }
@@ -51,7 +55,6 @@ let pending = null, asked = 0;
 // the heading of a column, as FigDot reads it: a Grist identifier made of a letter and a year (« Y2024 », « A2024 ») is that year
 const heading = c => (/^[A-Za-z]_?((19|20)\d\d)$/.exec(c)?.[1] ?? c);
 const csvOf = (cols, recs) => [cols.map(heading), ...recs.map(r => cols.map(c => { const v = r.fields[c]; return v == null ? "" : Array.isArray(v) ? v.slice(1).join("; ") : String(v); }))].map(r => r.map(x => (/[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(",")).join("\n") + "\n";
-function clean(svg) { const d = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement; if (d.nodeName !== "svg") return null; d.querySelectorAll("script,foreignObject").forEach(x => x.remove()); for (const x of [d, ...d.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) x.removeAttribute(a.name); return d; }
 function draw() {
   clearTimeout(pending); if (!S.preview || !S.table || !S.form) { $("#preview").innerHTML = `<p class="note-s">${S.preview ? "Choose a table, columns and a shape." : "Link this document in FigDot to see the figure here."}</p>`; return; }
   pending = setTimeout(async () => {
@@ -92,6 +95,9 @@ $("#send").addEventListener("click", async () => {
 $("#figs").addEventListener("click", async e => { const b = e.target.closest("[data-update]"); if (!b) return; b.disabled = true; await grist.docApi.applyUserActions([["UpdateRecord", TABLE, Number(b.dataset.update), updateRow()]]); say("Update asked: FigDot takes a new snapshot.", "ok"); });
 
 grist.ready({ requiredAccess: "full" });
+listenFigures($("#fp"), () => load().catch(e => say(e.message, "bad")));
 // une rafale de changements dans Grist : une seule relecture, une demi-seconde après le dernier
 let wait = null; grist.onRecords(() => { clearTimeout(wait); wait = setTimeout(() => load().catch(e => say(e.message, "bad")), 500); });
+// a table changed on another page of the document: read again when the Figures page comes back into view
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#fp").hidden) { clearTimeout(wait); wait = setTimeout(() => load().catch(e => say(e.message, "bad")), 200); } });
 load().catch(e => say(e.message, "bad"));

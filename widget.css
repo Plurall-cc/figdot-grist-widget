@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Pierre-Louis Rolle */
 /* SPDX-License-Identifier: MIT */
 @font-face{font-family:"DM Sans";src:url(fonts/DMSans-Regular-latin-ext.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:"DM Sans";src:url(fonts/DMSans-Medium-latin-ext.woff2) format("woff2");font-weight:500;font-display:swap}@font-face{font-family:"DM Sans";src:url(fonts/DMSans-Bold-latin-ext.woff2) format("woff2");font-weight:700;font-display:swap}
-*{box-sizing:border-box}html,body{margin:0;height:100%}body{display:flex;flex-direction:column}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;height:100%}body{display:flex;flex-direction:column}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .w{font-family:"DM Sans",system-ui,sans-serif;color:#111;background:#fff;font-size:14px;line-height:1.4;overflow:hidden;flex:1;display:flex;flex-direction:column;min-height:0}
 .w-h{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
 .w-h svg{height:15px;width:auto;margin-top:-3px}
@@ -76,3 +76,53 @@ select{font:inherit;border:0;background:none;flex:1}
 #preview svg{display:block;width:100%;height:auto;background:#fff}
 /* the widget is drawn light, whatever Grist's theme: a dark system theme otherwise writes white text in its fields */
 :root{color-scheme:light}.w input,.w textarea,.w select{color:#111;background:#fff}
+
+/* The Figures page: the widget set on the table « FigDot »; the styles of FigDot's collection screen */
+.fp{overflow:auto}.fp .w-in{max-width:1000px;margin:0 auto;padding:6px 28px 40px;width:100%}
+.fp a{color:inherit}.fp button{text-decoration:underline}
+.fp .logo svg{height:14px;width:auto}
+.eu-top{display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid #111;padding:16px 0 14px}
+.eu-top h1{font-size:24px;margin:4px 0 0;line-height:1.2}
+.fp .m{font-size:13px;color:#5C5C5C}.fp .m em{font-style:normal;color:#111}
+.fp .sp{flex:1}
+.eu-filter{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 6px;align-items:center}
+.fp .chip{font-size:12.5px;border:1px solid #5C5C5C;padding:2px 8px;border-radius:12px;white-space:nowrap;text-decoration:none}
+.fp .chip.on{background:#111;color:#fff;border-color:#111;font-weight:700}
+.fp .find{border:0;border-bottom:1px solid #111;padding:3px 0;font:inherit;font-size:13px;color:#111;min-width:170px;background:#fff}.fp .find::placeholder{color:#5C5C5C}
+.fp .sel{border:0;border-bottom:1px solid #111;padding:3px 0;font:inherit;font-size:13px;background:#fff;color:#111}
+.eu-figs{width:100%;border-collapse:collapse;font-size:14px}
+.eu-figs th{font-size:11px;font-weight:500;color:#5C5C5C;text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #111}
+.eu-figs td{white-space:nowrap;padding:10px 10px 10px 0;border-bottom:1px solid #E6E6E6;vertical-align:middle}
+.eu-figs td.t{white-space:normal}
+.eu-figs td.t b{display:block;font-size:15px;font-weight:700}.eu-figs td.t button{text-decoration:none;font-weight:700;font-size:15px;text-align:left}
+.eu-figs td.t small{color:#5C5C5C;font-size:12.5px}.eu-figs td.t small em{font-style:normal;color:#111}
+.eu-figs .thc{width:96px}.eu-figs .mo{display:none}
+.fp .th{display:block;width:86px;height:62px;overflow:hidden;border:1px solid #E9E4DA;background:#F7F4EE}.fp .th img{width:100%;display:block}
+.prog{display:inline-flex;gap:3px;vertical-align:middle;margin-right:8px}
+.prog i{width:16px;height:5px;background:#E6E6E6}.prog i.f{background:#111}.prog i.c{background:#E2B23A}
+.cm{font-weight:700;background:linear-gradient(transparent 55%,#FBE89A 55%);padding:0 2px}
+.fp .mut{color:#5C5C5C;font-size:inherit}
+.fp .eu-go{font:inherit;font-size:15px;font-weight:700;background:#111;color:#fff;border:1px solid #111;padding:8px 14px;box-shadow:4px 4px 0 #FBE89A;white-space:nowrap;display:inline-block;text-decoration:none}
+.fp .eu-go.sm{font-size:13px;padding:4px 10px;box-shadow:3px 3px 0 #FBE89A}.fp .eu-go:disabled{opacity:.4;cursor:default}
+.fp .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:13px;color:#5C5C5C;padding:14px 0 12px;border-bottom:1px solid #111}
+.fp .bar .nav{display:flex;gap:18px;align-items:center}.fp .bar button{color:#111}
+.fv{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:40px;align-items:start;margin-top:18px}
+.fv .fig svg{width:100%;height:auto;display:block}
+.acts{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.side>div{border-top:1px solid #111;padding:8px 0 16px}
+.side h4{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#5C5C5C}
+.kv{width:100%;border-collapse:collapse;font-size:13px}
+.kv td{padding:4px 0;border-bottom:1px solid #E6E6E6;vertical-align:top}.kv td:first-child{color:#5C5C5C;width:92px}
+.fp .ok{color:#2E7D4F;font-size:inherit;margin:0}
+.flash{border-top:2px solid #111;border-bottom:1px solid #111;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.dtab{border-collapse:collapse;font-size:13px;margin-top:10px;width:100%}
+.dtab th{text-align:left;border-bottom:1px solid #111;padding:4px 8px 4px 0;font-weight:500;color:#5C5C5C;font-size:11px}
+.dtab td{padding:4px 8px 4px 0;border-bottom:1px solid #E6E6E6}.dtab td.n,.dtab th.n{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:18px 0 4px}.empty p{margin:0 0 10px;max-width:420px}
+.skel{background:#F2F2F2;height:12px;margin:6px 0}
+@media (max-width:600px){
+.fp .w-in{padding:4px 14px 30px}.eu-top h1{font-size:20px}.eu-top .hm{display:none}
+.eu-figs thead,.eu-figs .hm{display:none}.eu-figs .mo{display:inline}
+.fp .th{width:64px;height:48px}.eu-figs .thc{width:72px}.eu-figs td.t b,.eu-figs td.t button{font-size:14px}
+.fv{grid-template-columns:1fr;gap:16px}.fp .find{min-width:0;flex-basis:100%}.fp .sel{display:none}
+}
